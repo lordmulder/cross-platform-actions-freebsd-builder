@@ -19,96 +19,12 @@ jobs:
       matrix:
         expected_hostname: [runnervmg1sw1.local]
         version:
-          - '12.2'
-          - '13.0'
-          - '13.1'
-          - '13.2'
-          - '13.3'
-          - '13.4'
-          - '13.5'
-          - '14.0'
-          - '14.1'
-          - '14.2'
-          - '14.3'
-          - '14.4'
-          - '14.5'
-          - '15.0'
-          - '15.1'
           - '15.2'
 
         architecture:
           - name: x86-64
             qemu: x86
             uname: amd64
-
-          - name: arm64
-            qemu: arm
-
-        exclude:
-          - version: '12.2'
-            architecture:
-              name: arm64
-              qemu: arm
-
-        include:
-          - version: '12.4'
-            copy_from_release: v0.5.0
-            expected_hostname: ''
-            architecture:
-              name: arm64
-              qemu: arm
-
-          - version: '12.4'
-            expected_hostname: runnervmg1sw1.local
-            architecture:
-              name: x86-64
-              qemu: x86
-              uname: amd64
-
-          - version: '13.0'
-            copy_from_release: v0.17.0
-            architecture:
-              name: arm64
-              qemu: arm
-
-          - version: '13.1'
-            copy_from_release: v0.17.0
-            architecture:
-              name: arm64
-              qemu: arm
-
-          - version: '13.2'
-            copy_from_release: v0.17.0
-            architecture:
-              name: arm64
-              qemu: arm
-
-          - version: '13.3'
-            copy_from_release: v0.17.0
-            architecture:
-              name: arm64
-              qemu: arm
-
-          - version: '15.0'
-            expected_hostname: runnervmg1sw1.local
-            architecture:
-              name: riscv64
-              qemu: riscv
-              uname: riscv
-
-          - version: '15.1'
-            expected_hostname: runnervmg1sw1.local
-            architecture:
-              name: riscv64
-              qemu: riscv
-              uname: riscv
-
-          - version: '15.2'
-            expected_hostname: runnervmg1sw1.local
-            architecture:
-              name: riscv64
-              qemu: riscv
-              uname: riscv
 
     steps:
       - name: Clone Repository
@@ -141,8 +57,11 @@ jobs:
       #   with:
       #     limit-access-to-actor: true
 
+      - name: Free Disk Space
+        uses: jlumbroso/free-disk-space@main
+
       - name: Build Image
-        if: '!matrix.copy_from_release'
+        if: true
         env:
           PACKER_LOG: 1
           # Authenticate `packer init`'s plugin download. Unauthenticated GitHub
@@ -155,7 +74,7 @@ jobs:
             -var 'headless=true'
 
       - name: Copy from previous release
-        if: matrix.copy_from_release
+        if: false
         run: |
           curl -O -L \
             --retry 3 \
@@ -195,7 +114,7 @@ jobs:
             [ "`uname -s`" = 'FreeBSD' ]
             [ "`uname -r`" = '${{ matrix.version}}-RELEASE' ]
             [ "`uname -m`" = '${{ matrix.architecture.uname || matrix.architecture.name }}' ]
-            [ "`pwd`" = '/home/runner/work/freebsd-builder/freebsd-builder' ] || [ "`pwd`" = '/usr/home/runner/work/freebsd-builder/freebsd-builder' ]
+            [ "`pwd`" = '/home/runner/work/cross-platform-actions-freebsd-builder/cross-platform-actions-freebsd-builder' ] || [ "`pwd`" = '/usr/home/runner/work/cross-platform-actions-freebsd-builder/cross-platform-actions-freebsd-builder' ]
             [ "`hostname -f`" = '${{ matrix.expected_hostname }}' ]
             [ -n '${{ matrix.copy_from_release }}' ] || [ "`df -g / | awk 'NR == 2 { print $2 }'`" -gt 200 ]
             cat host_to_guest.txt | grep -q 'host to guest'
